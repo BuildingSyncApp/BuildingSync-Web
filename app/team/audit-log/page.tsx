@@ -41,6 +41,28 @@ export default async function TeamAuditLogPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* Monthly audit report — board packages / insurer / LTB. GET
+              form: native month picker, no JS. Route defaults to the
+              current month when none is picked. */}
+          <form action="/team/audit-log/export" method="GET" className="inline-flex items-center gap-2">
+            <input
+              type="month"
+              name="month"
+              aria-label="Report month"
+              className="px-2 py-1.5 rounded-md border border-border bg-background text-sm"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-4 py-2 sm:px-3 sm:py-1.5 rounded-md bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Monthly report (CSV)
+            </button>
+          </form>
           <a
             href="/api/team/communications/export?days=90"
             download
