@@ -7,7 +7,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AccessibilityMenu } from "@/components/AccessibilityMenu";
 import { HeaderIcon } from "@/components/HeaderIcon";
-import { PortalNavL1, PortalNavL2 } from "@/components/PortalNav";
+import { PortalSidebar } from "@/components/PortalSidebar";
 import { roleLabel } from "@/components/RoleBadge";
 import type { NotificationItem } from "@/components/NotificationBell";
 import { getLocale } from "@/lib/locale-server";
@@ -61,18 +61,24 @@ export async function PortalShell({
   const locale = await getLocale();
 
   return (
-    <div className="min-h-dvh">
-      {/* Row 1 — utility bar. Brand on the left, utility actions on
-          the right. Minimal: no nav here, so the header reads as a
-          stable "identity + actions" strip. */}
+    <div className="min-h-dvh md:flex">
+      {/* Enterprise layout: persistent icon sidebar on desktop (the
+          conventional PM-software pattern), top bar reduced to context
+          + utilities. Mobile keeps the drawer. */}
+      <PortalSidebar sections={navSections} portalHome={portalHome} portalLabel={portalLabel} />
+
+      <div className="flex-1 min-w-0 flex flex-col">
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-40">
-        <div className="px-4 md:px-6 py-3 flex items-center justify-between gap-3 max-w-7xl mx-auto">
-          <Link href={portalHome} className="flex items-baseline gap-2 shrink-0">
+        <div className="px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+          <Link href={portalHome} className="flex items-baseline gap-2 shrink-0 md:hidden">
             <Wordmark className="text-base" />
             <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
               {portalLabel}
             </span>
           </Link>
+          <div className="hidden md:block text-sm text-muted-foreground truncate">
+            {roleLabel(userRole)}
+          </div>
 
           <div className="flex items-center gap-1 shrink-0">
             {notifications !== undefined && <NotificationBell items={notifications} />}
@@ -103,18 +109,8 @@ export async function PortalShell({
         </div>
       </header>
 
-      {/* Section bar — L1 + L2 pill rows always visible plus a
-          position breadcrumb. Visible on every viewport: pills
-          scroll horizontally on narrow widths so mobile users see
-          the full nav structure without opening the drawer. */}
-      <div className="border-b border-border/60 bg-background">
-        <div className="px-4 md:px-6 py-3 md:py-4 max-w-7xl mx-auto space-y-2.5 md:space-y-3">
-          <PortalNavL1 sections={navSections} />
-          <PortalNavL2 sections={navSections} />
-        </div>
-      </div>
-
       {children}
+      </div>
     </div>
   );
 }
