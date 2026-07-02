@@ -12,8 +12,26 @@ type Audience = "all" | "tenants_only" | "specific_units";
 type Tone = "neutral" | "warm" | "urgent";
 type Unit = { id: string; unitNumber: string };
 
-export function AnnouncementForm({ hasBuilding, units }: { hasBuilding: boolean; units: Unit[] }) {
+export function AnnouncementForm({
+  hasBuilding,
+  units,
+  allCount,
+  tenantCount,
+  unitOccupants,
+  defaultOpen = false,
+}: {
+  hasBuilding: boolean;
+  units: Unit[];
+  // Live audience-reach numbers, computed server-side against current
+  // occupancy — shown while composing so the sender always knows who
+  // they're about to reach.
+  allCount: number;
+  tenantCount: number;
+  unitOccupants: Record<string, number>;
+  defaultOpen?: boolean;
+}) {
   const router = useRouter();
+  const [open, setOpen] = useState(defaultOpen);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState<Audience>("all");
@@ -29,6 +47,13 @@ export function AnnouncementForm({ hasBuilding, units }: { hasBuilding: boolean;
   if (!hasBuilding) {
     return <p className="mt-3 text-sm text-muted-foreground">Link your account to a building before posting.</p>;
   }
+
+  const recipients =
+    audience === "all"
+      ? allCount
+      : audience === "tenants_only"
+      ? tenantCount
+      : targetUnitIds.reduce((n, id) => n + (unitOccupants[id] ?? 0), 0);
 
   async function draftWithAi() {
     if (!aiPrompt.trim()) return;
@@ -90,8 +115,9 @@ export function AnnouncementForm({ hasBuilding, units }: { hasBuilding: boolean;
     setAudience("all");
     setTargetUnitIds([]);
     setSuccess({ count: data.recipientCount ?? 0 });
-    toast.success("Announcement posted", {
-      description: `Email sent to ${data.recipientCount ?? 0} recipient${data.recipientCount === 1 ? "" : "s"}.`,
+    setOpen(false);
+    toast.success("Announcement sent", {
+      description: `Delivered to ${data.recipientCount ?? 0} recipient${data.recipientCount === 1 ? "" : "s"} — it's now in the log below.`,
     });
     router.refresh();
     setTimeout(() => setSuccess(null), 4000);
@@ -104,7 +130,28 @@ export function AnnouncementForm({ hasBuilding, units }: { hasBuilding: boolean;
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4">
+    <section className="bg-card border border-border rounded-md">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/30 transition-colors rounded-md"
+      >
+        <span className="text-base font-semibold">New announcement</span>
+        <span className="text-xs text-accent">{open ? "Close" : "+ Compose"}</span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="compose"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden"
+          >
+            <div className="px-5 pb-5 border-t border-border">
+              <form onSubmit={onSubmit} className="mt-4 space-y-4">
       <div className="bg-violet-500/5 border border-violet-500/30 rounded-md">
         <button
           type="button"
@@ -295,14 +342,29 @@ export function AnnouncementForm({ hasBuilding, units }: { hasBuilding: boolean;
         )}
       </AnimatePresence>
 
+      <div
+        role="status"
+        className="rounded-md border border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground"
+      >
+        Reaches <strong className="text-foreground tabular-nums">{recipients}</strong>{" "}
+        {recipients === 1 ? "person" : "people"} today — in-app, email, and push.
+      </div>
+
       <button
         type="submit"
-        disabled={submitting || !title.trim() || !body.trim()}
+        disabled={submitting || !title.trim() || !body.trim() || recipients === 0}
         className="inline-flex items-center justify-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-md text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        {submitting ? "Posting…" : "Post announcement"}
+        {submitting
+          ? "Sending…"
+          : `Send to ${recipients} recipient${recipients === 1 ? "" : "s"}`}
       </button>
-    </form>
+              </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
 
