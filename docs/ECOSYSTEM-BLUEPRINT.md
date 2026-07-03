@@ -31,7 +31,7 @@ honest about being an R1-stage product.
 | Vendor portal | vendorId exists on WorkOrder; no portal | R2/R3 |
 | Realm-X AI assistant | /ai-assistant (announced "soon") + per-surface AI (triage, drafts) | R1 seeds → R2 |
 | Integrations marketplace | /integrations (fob/camera/network tie-ups) | R2 |
-| Multi-vertical (HOA, student, commercial) | Residential ON first; verticals later | R3 |
+| Multi-vertical (HOA, student, commercial) | Entity-type seam SHIPPED (lib/entity-types.ts, Building.type, creation-form selector, portal chips, homepage ladder); vertical feature layers per stage | seam ✅ R1; layers R2/R3 |
 | Unified accounts / multi-building | buildingId scoping exists; org layer missing | R2 (org/portfolio model) |
 
 ## Marketing-site IA (theirs → ours, original execution)

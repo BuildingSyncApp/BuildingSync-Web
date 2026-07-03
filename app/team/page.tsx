@@ -7,6 +7,7 @@ import { StatusPill, workOrderTone, type Tone } from "@/components/StatusPill";
 import { roleLabel } from "@/components/RoleBadge";
 import { formatRelative } from "@/lib/format";
 import { Reveal } from "@/components/Reveal";
+import { entityLabel } from "@/lib/entity-types";
 
 // Command-center home for building staff, modelled on the patterns that
 // make AppFolio's PM dashboard work: a portfolio strip (occupancy, rent
@@ -279,6 +280,9 @@ export default async function TeamHome() {
           {building && (
             <p className="text-sm text-muted-foreground">
               {building.address}, {building.city}, {building.state} {building.zipCode}
+              <span className="ml-2 inline-block text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full border border-border align-middle">
+                {entityLabel(building.type)}
+              </span>
             </p>
           )}
         </div>

@@ -297,24 +297,32 @@ const VERTICALS = [
   {
     stage: "Available now",
     live: true,
+    href: "/for-property-managers",
+    cta: "See the walkthrough",
     title: "Residential rentals",
     body: "Purpose-built for apartment and rental buildings: maintenance, packages, amenities, announcements, rent tracking.",
   },
   {
     stage: "Next — shaped with early customers",
     live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
     title: "Condo corporations & HOAs",
     body: "The platform already separates owners, residents, and tenants; board governance (meetings, minutes, reserve view) is the layer we add next.",
   },
   {
     stage: "Planned",
     live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
     title: "Student housing",
     body: "High-turnover leases, heavy package volume, and amenity scheduling — the workflows this platform is strongest at.",
   },
   {
     stage: "Planned",
     live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
     title: "Light commercial & mixed-use",
     body: "The same work-order, vendor, and lease engine, extended with deeper accounting.",
   },
@@ -353,6 +361,9 @@ function Verticals() {
             </span>
             <p className="mt-3 font-semibold text-foreground">{v.title}</p>
             <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{v.body}</p>
+            <Link href={v.href} className="mt-3 inline-block text-xs text-accent hover:underline">
+              {v.cta} →
+            </Link>
           </MotionRevealItem>
         ))}
       </MotionRevealStagger>

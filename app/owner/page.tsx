@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { StatCard } from "@/components/StatCard";
 import { Reveal } from "@/components/Reveal";
 import { formatRelative } from "@/lib/format";
+import { entityLabel } from "@/lib/entity-types";
 
 // Owner overview — read-only investment dashboard for the building
 // owner. Same widget primitives as /team, scoped to what an owner needs
@@ -89,6 +90,9 @@ export default async function OwnerOverviewPage() {
         {building ? (
           <p className="text-sm text-muted-foreground">
             {building.address}, {building.city}, {building.state} {building.zipCode}
+            <span className="ml-2 inline-block text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full border border-border align-middle">
+              {entityLabel(building.type)}
+            </span>
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
