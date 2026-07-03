@@ -44,6 +44,8 @@ enum BuildingType {
   residential
   mixed
   industrial
+  condo
+  student
 }
 
 enum WorkOrderStatus {
