@@ -20,7 +20,6 @@ managers each get their own view of the same building.
 | Book the party room, BBQ, gym, or guest suite | See the full booking schedule and prevent double-bookings |
 | Pay rent online — or the office records e-transfer/cheque | Collections tracking either way; no forced card fees |
 | Find building documents — bylaws, fire plans, rules | Upload and manage building documents |
-| See community events and RSVP | Plan and post events; track who's coming |
 
 Every role gets a tailored home: residents and tenants (`/dashboard`), concierge,
 facility managers, and building managers (`/team`), building owners (`/owner`,

@@ -23,7 +23,7 @@ Last updated: 2026-07-02 (branch `feat/me-api-routes`).
 - 🔶 Amenities booking
 - 🔶 Deliveries: pickup codes
 - 🔶 Documents, Events, Contacts
-- ⚠️ RSVP is claimed in README/marketing but not found in events page code — verify or cut the claim
+- ✅ RSVP overclaim resolved: no RSVP or event-creation code exists anywhere (not even seed) — README row cut; events page stays as read-only stub (⬜ staff event posting = R2)
 - ✅ Settings (profile, password, region, notifications, privacy)
 - ⬜ Pay rent online (UI exists; STRIPE_ENABLED=0 until merchant onboarding)
 - ✅ PWA: install prompt, offline page, push subscription UI
