@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, verifyPassword } from "@/lib/auth-core";
+import { hashPassword, verifyPassword, credentialBindingFragment } from "@/lib/auth-core";
+import { createSession } from "@/lib/session";
 import { logAuditFireAndForget } from "@/lib/audit";
 import {
   detectPostalKind,
@@ -87,6 +88,14 @@ export async function updatePassword(_prev: unknown, formData: FormData): Promis
 
   const password = await hashPassword(parsed.data.password);
   await prisma.user.update({ where: { id: session.appUser.id }, data: { password } });
+
+  // Re-issue this browser's session bound to the new hash — every other
+  // session (and any stolen cookie) is invalidated by the pwv check.
+  await createSession({
+    id: session.appUser.id,
+    email: session.authUser.email,
+    pwv: credentialBindingFragment(password),
+  });
 
   logAuditFireAndForget({
     userId: session.appUser.id,

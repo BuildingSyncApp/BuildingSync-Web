@@ -54,7 +54,7 @@ test("newUserId returns distinct uuid-shaped ids", () => {
 
 // ── Session tokens ──────────────────────────────────────────────────────
 test("signSession → verifySession round-trips identity", () => {
-  const token = signSession({ sub: "user-1", email: "a@b.com" });
+  const token = signSession({ sub: "user-1", email: "a@b.com", pwv: "cred-frag" });
   const payload = verifySession(token);
   assert.ok(payload);
   assert.equal(payload.sub, "user-1");
@@ -71,7 +71,7 @@ test("verifySession rejects empty / malformed input", () => {
 });
 
 test("verifySession rejects a tampered payload", () => {
-  const token = signSession({ sub: "user-1", email: "a@b.com" });
+  const token = signSession({ sub: "user-1", email: "a@b.com", pwv: "cred-frag" });
   const [, sig] = token.split(".");
   // Forge a payload claiming to be a different user, keep the old signature.
   const forgedPayload = Buffer.from(
@@ -86,7 +86,7 @@ test("verifySession rejects a tampered payload", () => {
 });
 
 test("verifySession rejects a tampered signature", () => {
-  const token = signSession({ sub: "user-1", email: "a@b.com" });
+  const token = signSession({ sub: "user-1", email: "a@b.com", pwv: "cred-frag" });
   const [payload] = token.split(".");
   assert.equal(verifySession(`${payload}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`), null);
 });
@@ -99,7 +99,7 @@ test("verifySession rejects an expired token", () => {
   try {
     const past = new Date("2020-01-01T00:00:00Z").getTime();
     Date.now = () => past;
-    const token = signSession({ sub: "user-1", email: "a@b.com" });
+    const token = signSession({ sub: "user-1", email: "a@b.com", pwv: "cred-frag" });
     Date.now = realNow; // back to the present — well beyond the 30d TTL
     assert.equal(verifySession(token), null, "a token minted in 2020 must be expired now");
   } finally {

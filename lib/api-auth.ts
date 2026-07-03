@@ -1,5 +1,5 @@
 import { getOrCreateAppUser, type SessionUser } from "@/lib/auth";
-import { verifySession } from "@/lib/auth-core";
+import { verifySession, credentialBindingFragment } from "@/lib/auth-core";
 import { prisma } from "@/lib/prisma";
 import type { User as AppUser } from "@prisma/client";
 import type { ImpersonationSession } from "@/lib/impersonation";
@@ -22,6 +22,8 @@ async function resolveBearer(token: string): Promise<{ authUser: SessionUser; ap
     create: { id: authUser.id, email: authUser.email, role: "resident" },
   });
   if (!appUser.isActive || appUser.archivedAt) return null;
+  // Same credential binding as the cookie path (lib/auth).
+  if (credentialBindingFragment(appUser.password) !== payload.pwv) return null;
   return { authUser, appUser };
 }
 

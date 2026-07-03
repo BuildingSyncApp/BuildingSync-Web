@@ -86,16 +86,21 @@ export type SessionPayload = {
   v: 1;
   sub: string; // user id
   email: string;
+  // Credential-binding fragment (credentialBindingFragment of the stored
+  // argon2id hash). Sessions die the moment the password rotates — a
+  // stolen cookie doesn't survive a reset.
+  pwv: string;
   iat: number;
   exp: number;
 };
 
-export function signSession(input: { sub: string; email: string }): string {
+export function signSession(input: { sub: string; email: string; pwv: string }): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
     v: 1,
     sub: input.sub,
     email: input.email,
+    pwv: input.pwv,
     iat: now,
     exp: now + SESSION_TTL_SECONDS,
   };
@@ -118,6 +123,7 @@ export function verifySession(token: string | undefined | null): SessionPayload 
     return null;
   }
   if (payload.v !== 1 || !payload.sub || !payload.email) return null;
+  if (typeof payload.pwv !== "string" || payload.pwv.length === 0) return null;
   if (typeof payload.exp !== "number" || payload.exp < Math.floor(Date.now() / 1000)) return null;
   return payload;
 }
@@ -156,7 +162,7 @@ const ACTION_TTL: Record<ActionPurpose, number> = {
 // HMAC signature), so the link invalidates the moment the credential rotates,
 // without ever running its own hash over a password-derived value. A fixed
 // marker is used when no credential is set yet (fresh invites).
-function credentialBindingFragment(storedCredentialDigest: string | null): string {
+export function credentialBindingFragment(storedCredentialDigest: string | null): string {
   return storedCredentialDigest ? storedCredentialDigest.slice(-16) : "no-credential";
 }
 

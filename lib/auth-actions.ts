@@ -9,6 +9,15 @@ import {
   verifyActionToken,
 } from "@/lib/auth-core";
 import { createSession, destroySession, readSession } from "@/lib/session";
+import { credentialBindingFragment } from "@/lib/auth-core";
+import { headers } from "next/headers";
+import { rateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rate-limit";
+
+// First hop of x-forwarded-for is the client on Vercel; "local" in dev.
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+}
 import { findBuildingByInviteCode, normalizeInviteCode } from "@/lib/invite-code";
 import { validatePostalAgainstBuilding } from "@/lib/postal";
 import { logAuditFireAndForget } from "@/lib/audit";
@@ -64,6 +73,9 @@ export type RegisterInput = {
 };
 
 export async function registerUser(input: RegisterInput): Promise<AuthResult> {
+  if (!(await rateLimit(`rl:signup:${await clientIp()}`, 5, 3600))) {
+    return { ok: false, error: RATE_LIMITED_MESSAGE };
+  }
   const email = normalizeEmail(input.email);
   if (!email || !email.includes("@")) return { ok: false, error: "Enter a valid email address." };
   const pwErr = validatePassword(input.password);
@@ -159,13 +171,19 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
     }
   }
 
-  await createSession({ id: user.id, email: user.email });
+  const cred = await prisma.user.findUnique({ where: { id: user.id }, select: { password: true } });
+  await createSession({ id: user.id, email: user.email, pwv: credentialBindingFragment(cred?.password ?? null) });
   return { ok: true };
 }
 
 // ── Login ─────────────────────────────────────────────────────────────
 export async function loginUser(email: string, password: string): Promise<AuthResult> {
   const normalized = normalizeEmail(email);
+  // Brute-force guard: 10 attempts / 15 min per IP+account. Generic
+  // message — reveals nothing about whether the account exists.
+  if (!(await rateLimit(`rl:login:${await clientIp()}:${normalized}`, 10, 900))) {
+    return { ok: false, error: RATE_LIMITED_MESSAGE };
+  }
   const user = await prisma.user.findUnique({
     where: { email: normalized },
     select: { id: true, email: true, password: true, isActive: true, archivedAt: true },
@@ -192,7 +210,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     resourceId: user.id,
   });
 
-  await createSession({ id: user.id, email: user.email });
+  await createSession({ id: user.id, email: user.email, pwv: credentialBindingFragment(user.password) });
   return { ok: true };
 }
 
@@ -216,6 +234,9 @@ export async function logoutUser(): Promise<void> {
 // signed, self-expiring reset link when the account exists.
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
   const normalized = normalizeEmail(email);
+  if (!(await rateLimit(`rl:reset:${await clientIp()}`, 5, 3600))) {
+    return { ok: false, error: RATE_LIMITED_MESSAGE };
+  }
   const user = await prisma.user.findUnique({
     where: { email: normalized },
     select: { id: true, email: true, password: true },
@@ -281,8 +302,10 @@ export async function setPasswordWithToken(token: string, newPlainPassword: stri
   });
 
   // Sign them in after a successful reset/invite — they proved control of
-  // the email by clicking the link.
-  await createSession({ id: user.id, email: user.email });
+  // the email by clicking the link. pwv binds to the freshly rotated hash,
+  // so every session issued before the reset is dead from this moment.
+  const cred = await prisma.user.findUnique({ where: { id: user.id }, select: { password: true } });
+  await createSession({ id: user.id, email: user.email, pwv: credentialBindingFragment(cred?.password ?? null) });
   return { ok: true };
 }
 

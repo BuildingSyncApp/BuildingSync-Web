@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { User as AppUser } from "@prisma/client";
 import { readSession } from "@/lib/session";
+import { credentialBindingFragment } from "@/lib/auth-core";
 import { resolveImpersonation } from "@/lib/impersonation-server";
 import type { ImpersonationSession } from "@/lib/impersonation";
 
@@ -32,6 +33,11 @@ export async function getOrCreateAppUser(): Promise<{ authUser: SessionUser; app
       role: "resident",
     },
   });
+
+  // Credential binding: the session carries a fragment of the password
+  // hash it was issued against. Password rotated since? Session is dead —
+  // a stolen cookie doesn't survive a reset.
+  if (credentialBindingFragment(appUser.password) !== session.pwv) return null;
 
   // Admin "View as / impersonate" swap. Resolves to a target identity only
   // when the real session is an admin AND a valid signed token is present

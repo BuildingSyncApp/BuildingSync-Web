@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email";
 import { notifyWebhooksFireAndForget } from "@/lib/notify-webhooks";
+import { rateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 const TO = process.env.CONTACT_INBOX || "info@buildingsync.app";
@@ -25,6 +26,12 @@ const TOPIC_LABEL: Record<string, string> = {
 };
 
 export async function POST(request: NextRequest) {
+  // 5 submissions / hour / IP — stops form spam without hurting humans.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!(await rateLimit(`rl:contact:${ip}`, 5, 3600))) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
   let payload: unknown;
   try {
     payload = await request.json();

@@ -21,8 +21,8 @@ const cookieOptions = {
 
 // Create a session for a freshly authenticated user (login / signup /
 // set-password). Sets the signed cookie.
-export async function createSession(user: { id: string; email: string }): Promise<void> {
-  const token = signSession({ sub: user.id, email: user.email });
+export async function createSession(user: { id: string; email: string; pwv: string }): Promise<void> {
+  const token = signSession({ sub: user.id, email: user.email, pwv: user.pwv });
   (await cookies()).set(SESSION_COOKIE, token, cookieOptions);
 }
 
