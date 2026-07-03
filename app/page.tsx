@@ -88,6 +88,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       <main>
         <Hero portalUrl={portalUrl} portalLabel={portalLabel} visitorCountry={visitorCountry} />
         <Pathways />
+        <Verticals />
         <ProductHighlights />
         <Principles />
         <Pricing />
@@ -285,6 +286,73 @@ function Pathways() {
                 <li key={b} className="font-mono text-[11px] text-foreground/80">• {b}</li>
               ))}
             </ul>
+          </MotionRevealItem>
+        ))}
+      </MotionRevealStagger>
+    </MotionReveal>
+  );
+}
+
+const VERTICALS = [
+  {
+    stage: "Available now",
+    live: true,
+    title: "Residential rentals",
+    body: "Purpose-built for apartment and rental buildings: maintenance, packages, amenities, announcements, rent tracking.",
+  },
+  {
+    stage: "Next — shaped with early customers",
+    live: false,
+    title: "Condo corporations & HOAs",
+    body: "The platform already separates owners, residents, and tenants; board governance (meetings, minutes, reserve view) is the layer we add next.",
+  },
+  {
+    stage: "Planned",
+    live: false,
+    title: "Student housing",
+    body: "High-turnover leases, heavy package volume, and amenity scheduling — the workflows this platform is strongest at.",
+  },
+  {
+    stage: "Planned",
+    live: false,
+    title: "Light commercial & mixed-use",
+    body: "The same work-order, vendor, and lease engine, extended with deeper accounting.",
+  },
+];
+
+function Verticals() {
+  return (
+    <MotionReveal as="section" className="relative max-w-7xl mx-auto px-6 py-16 md:py-24 border-t border-border" y={16}>
+      <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">00 / Where it runs</p>
+      <h2
+        className="mt-4 tracking-tight"
+        style={{ fontFamily: "var(--font-bebas)", fontSize: "clamp(2rem, 5vw, 4rem)" }}
+      >
+        ONE PLATFORM, EVERY KIND OF BUILDING
+      </h2>
+      <p className="mt-3 max-w-3xl font-mono text-xs md:text-sm text-muted-foreground leading-relaxed">
+        We ship for residential rentals first and expand deliberately — each vertical lands
+        when the workflows are genuinely ready, not before.
+      </p>
+
+      <MotionRevealStagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" stagger={0.08}>
+        {VERTICALS.map((v) => (
+          <MotionRevealItem
+            key={v.title}
+            as="article"
+            className="bg-card border border-border rounded-lg p-5"
+          >
+            <span
+              className={`inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border ${
+                v.live
+                  ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              {v.stage}
+            </span>
+            <p className="mt-3 font-semibold text-foreground">{v.title}</p>
+            <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{v.body}</p>
           </MotionRevealItem>
         ))}
       </MotionRevealStagger>
