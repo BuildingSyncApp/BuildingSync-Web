@@ -31,7 +31,7 @@ Last updated: 2026-07-02 (branch `feat/me-api-routes`).
 ## Concierge (/team)
 
 - ✅ Front-desk home (package KPIs, waiting 3+ days, pickup queue)
-- 🔶 Package log page (form-first layout — next in the design pass)
+- ✅ Package log page (form-first layout: carrier tap-chips, 3+ days aging badges, live counts)
 - ✅ Incident fast-log (chips, location kinds, person involved, "I'm handling this")
 - 🔶 Residents directory (read)
 - ✅ Amenities schedule (read)
