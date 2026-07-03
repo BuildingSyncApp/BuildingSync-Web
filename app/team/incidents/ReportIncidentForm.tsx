@@ -1,107 +1,214 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { reportIncident } from "./actions";
 
-type Result = { ok: true; incidentId: string } | { ok: false; error: string } | null;
+// Fast incident logging — optimised for a concierge typing with a phone
+// in the other hand. One required field (what happened); severity and
+// location are chip taps; everything else optional. "I'm handling this"
+// starts the handling trail at log time.
 
 const inputClass =
   "w-full bg-background border border-border rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 transition-colors";
 
-export function ReportIncidentForm() {
-  const [state, formAction, pending] = useActionState<Result, FormData>(reportIncident, null);
-  const formRef = useRef<HTMLFormElement>(null);
+type Unit = { id: string; unitNumber: string };
+type Result = { ok: true; incidentId: string } | { ok: false; error: string } | null;
 
-  useEffect(() => {
-    if (state?.ok) {
-      toast.success("Incident logged");
-      formRef.current?.reset();
-    }
-    if (state && !state.ok) toast.error("Couldn't log incident", { description: state.error });
-  }, [state]);
+const SEVERITIES = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "urgent", label: "Urgent" },
+] as const;
+
+const KINDS = [
+  { value: "unit", label: "Unit" },
+  { value: "floor", label: "Floor" },
+  { value: "parking", label: "Parking" },
+  { value: "common_area", label: "Common area" },
+  { value: "exterior", label: "Exterior" },
+  { value: "other", label: "Other" },
+] as const;
+
+const DETAIL_PLACEHOLDER: Record<string, string> = {
+  unit: "Anything more specific? — e.g. balcony door",
+  floor: "Which floor / where? — e.g. 7th floor hallway",
+  parking: "Where in parking? — e.g. P2 near elevator",
+  common_area: "Which area? — e.g. gym, party room, lobby",
+  exterior: "Where outside? — e.g. front entrance, loading dock",
+  other: "Where did this happen?",
+};
+
+export function ReportIncidentForm({ units }: { units: Unit[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [severity, setSeverity] = useState("medium");
+  const [kind, setKind] = useState("other");
+  const [formKey, setFormKey] = useState(0); // remount clears uncontrolled fields
+
+  const [, formAction, pending] = useActionState<Result, FormData>(
+    async (prev, fd) => {
+      fd.set("severity", severity);
+      fd.set("locationKind", kind);
+      const result = await reportIncident(prev, fd);
+      if (result?.ok) {
+        toast.success("Incident logged", { description: "BM and FM have been notified." });
+        setOpen(false);
+        setSeverity("medium");
+        setKind("other");
+        setFormKey((k) => k + 1);
+        router.refresh();
+      }
+      if (result && !result.ok) toast.error("Couldn't log incident", { description: result.error });
+      return result;
+    },
+    null,
+  );
+
+  const chip = (active: boolean, urgent = false) =>
+    `px-3 py-1.5 rounded-md border text-sm transition-colors ${
+      active
+        ? urgent
+          ? "border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-medium"
+          : "border-accent bg-accent/10 text-accent font-medium"
+        : "border-border text-foreground/70 hover:border-foreground/30"
+    }`;
 
   return (
-    <form ref={formRef} action={formAction} className="mt-4 space-y-4">
-      <div className="grid sm:grid-cols-3 gap-3">
-        <label className="block sm:col-span-2">
-          <span className="block text-sm font-medium text-foreground mb-1.5">Title</span>
-          <input
-            name="title"
-            type="text"
-            required
-            maxLength={200}
-            placeholder="Short summary (e.g. 'Front door propped open')"
-            className={inputClass}
-          />
-        </label>
-        <label className="block">
-          <span className="block text-sm font-medium text-foreground mb-1.5">Type</span>
-          <select name="type" defaultValue="security" className={inputClass}>
-            <option value="security">Security</option>
-            <option value="safety">Safety</option>
-            <option value="noise">Noise</option>
-            <option value="damage">Damage</option>
-            <option value="other">Other</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="grid sm:grid-cols-2 gap-3">
-        <label className="block">
-          <span className="block text-sm font-medium text-foreground mb-1.5">Severity</span>
-          <select name="severity" defaultValue="medium" className={inputClass}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="block text-sm font-medium text-foreground mb-1.5">Location (optional)</span>
-          <input
-            name="location"
-            type="text"
-            maxLength={120}
-            placeholder="Lobby, Garage P1, Unit 401, etc."
-            className={inputClass}
-          />
-        </label>
-      </div>
-
-      <label className="block">
-        <span className="block text-sm font-medium text-foreground mb-1.5">Details (optional)</span>
-        <textarea
-          name="description"
-          rows={3}
-          maxLength={2000}
-          placeholder="What happened, who was involved, what was done?"
-          className={`${inputClass} resize-none`}
-        />
-      </label>
-
+    <section className="bg-card border border-border rounded-md">
       <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex items-center justify-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-md text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/30 transition-colors rounded-md"
       >
-        {pending ? "Logging…" : "Log incident"}
+        <span className="text-base font-semibold">Log an incident</span>
+        <span className="text-xs text-accent">{open ? "Close" : "+ Log"}</span>
       </button>
-
-      <AnimatePresence>
-        {state && !state.ok && (
+      <AnimatePresence initial={false}>
+        {open && (
           <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            role="alert"
-            className="rounded-md border border-red-500/40 bg-red-500/5 px-3 py-2 text-sm text-red-600 dark:text-red-400"
+            key="log"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden"
           >
-            {state.error}
+            <form key={formKey} action={formAction} className="px-5 pb-5 pt-4 border-t border-border space-y-4">
+              <label className="block">
+                <span className="block text-sm font-medium mb-1.5">What happened?</span>
+                <input
+                  name="title"
+                  required
+                  maxLength={200}
+                  autoFocus
+                  placeholder="e.g. Water leak near gym entrance"
+                  className={inputClass}
+                />
+              </label>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <fieldset>
+                  <legend className="block text-sm font-medium mb-1.5">Severity</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SEVERITIES.map((s) => (
+                      <button
+                        key={s.value}
+                        type="button"
+                        onClick={() => setSeverity(s.value)}
+                        aria-pressed={severity === s.value}
+                        className={chip(severity === s.value, s.value === "urgent")}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="block">
+                  <span className="block text-sm font-medium mb-1.5">Type</span>
+                  <select name="type" defaultValue="other" className={inputClass}>
+                    <option value="security">Security</option>
+                    <option value="safety">Safety</option>
+                    <option value="noise">Noise</option>
+                    <option value="damage">Damage</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+              </div>
+
+              <fieldset>
+                <legend className="block text-sm font-medium mb-1.5">Where?</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {KINDS.map((k) => (
+                    <button
+                      key={k.value}
+                      type="button"
+                      onClick={() => setKind(k.value)}
+                      aria-pressed={kind === k.value}
+                      className={chip(kind === k.value)}
+                    >
+                      {k.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 grid sm:grid-cols-2 gap-3">
+                  {kind === "unit" && (
+                    <select name="unitId" required className={inputClass} defaultValue="">
+                      <option value="" disabled>
+                        Select unit…
+                      </option>
+                      {units.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          Unit {u.unitNumber}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    name="location"
+                    maxLength={120}
+                    placeholder={DETAIL_PLACEHOLDER[kind]}
+                    className={inputClass}
+                  />
+                </div>
+              </fieldset>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input
+                  name="personInvolved"
+                  maxLength={120}
+                  placeholder="Person involved (optional)"
+                  className={inputClass}
+                />
+                <input
+                  name="description"
+                  maxLength={2000}
+                  placeholder="Extra details (optional)"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="assignSelf" className="accent-accent" />
+                  I&apos;m handling this
+                </label>
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="inline-flex items-center justify-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-md text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-60"
+                >
+                  {pending ? "Logging…" : "Log incident"}
+                </button>
+              </div>
+            </form>
           </motion.div>
         )}
       </AnimatePresence>
-    </form>
+    </section>
   );
 }

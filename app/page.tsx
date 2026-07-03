@@ -1,8 +1,8 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { createClient } from "@/utils/supabase/server";
+import { readSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { LinkButton, Wordmark } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -39,18 +39,17 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   const isAdminHost = host === ADMIN_HOST || host.startsWith("admin.");
   const visitorCountry = readVisitorCountry(h);
 
-  const supabase = await createClient(await cookies());
-  const { data: { user } } = await supabase.auth.getUser();
+  const session = await readSession();
 
   const params = await searchParams;
   let portalUrl: string | null = null;
   let portalLabel = "Continue";
-  if (user) {
+  if (session) {
     // Defensive: a Prisma error here (e.g. a schema-vs-DB mismatch we
     // haven't caught yet) shouldn't 500 the public landing. Worst case
     // we render the anonymous landing and the user re-clicks Sign in.
     const appUser = await prisma.user
-      .findUnique({ where: { id: user.id } })
+      .findUnique({ where: { id: session.sub } })
       .catch((err) => {
         console.error("[home] prisma.user.findUnique failed", err);
         return null;
@@ -89,6 +88,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       <main>
         <Hero portalUrl={portalUrl} portalLabel={portalLabel} visitorCountry={visitorCountry} />
         <Pathways />
+        <Verticals />
         <ProductHighlights />
         <Principles />
         <Pricing />
@@ -224,7 +224,7 @@ function Hero({
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Free 90-day pilot for the first 5 residential buildings. No credit card. Includes white-glove setup. After 90 days: $2.50 / unit / month or cancel — your call. Everything before R3 is MVP; native iOS + Android apps ship with R3.
+        Free 90-day pilot for the first 5 residential buildings. No credit card. Includes white-glove setup. After 90 days: $2.50 / unit / month or cancel — your call. Native iOS + Android apps ship with R3.
       </p>
     </section>
   );
@@ -233,7 +233,7 @@ function Hero({
 const PATHWAYS = [
   {
     title: "Facility Manager",
-    subtitle: "Operational uptime and SLA control",
+    subtitle: "Operational uptime and response-time control",
     bullets: ["Work orders", "Status updates", "Vendor visibility"],
   },
   {
@@ -293,6 +293,84 @@ function Pathways() {
   );
 }
 
+const VERTICALS = [
+  {
+    stage: "Available now",
+    live: true,
+    href: "/for-property-managers",
+    cta: "See the walkthrough",
+    title: "Residential rentals",
+    body: "Purpose-built for apartment and rental buildings: maintenance, packages, amenities, announcements, rent tracking.",
+  },
+  {
+    stage: "Next — shaped with early customers",
+    live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
+    title: "Condo corporations & HOAs",
+    body: "The platform already separates owners, residents, and tenants; board governance (meetings, minutes, reserve view) is the layer we add next.",
+  },
+  {
+    stage: "Planned",
+    live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
+    title: "Student housing",
+    body: "High-turnover leases, heavy package volume, and amenity scheduling — the workflows this platform is strongest at.",
+  },
+  {
+    stage: "Planned",
+    live: false,
+    href: "/walkthrough",
+    cta: "Become a design partner",
+    title: "Light commercial & mixed-use",
+    body: "The same work-order, vendor, and lease engine, extended with deeper accounting.",
+  },
+];
+
+function Verticals() {
+  return (
+    <MotionReveal as="section" className="relative max-w-7xl mx-auto px-6 py-16 md:py-24 border-t border-border" y={16}>
+      <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">00 / Where it runs</p>
+      <h2
+        className="mt-4 tracking-tight"
+        style={{ fontFamily: "var(--font-bebas)", fontSize: "clamp(2rem, 5vw, 4rem)" }}
+      >
+        ONE PLATFORM, EVERY KIND OF BUILDING
+      </h2>
+      <p className="mt-3 max-w-3xl font-mono text-xs md:text-sm text-muted-foreground leading-relaxed">
+        We ship for residential rentals first and expand deliberately — each vertical lands
+        when the workflows are genuinely ready, not before.
+      </p>
+
+      <MotionRevealStagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" stagger={0.08}>
+        {VERTICALS.map((v) => (
+          <MotionRevealItem
+            key={v.title}
+            as="article"
+            className="bg-card border border-border rounded-lg p-5"
+          >
+            <span
+              className={`inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border ${
+                v.live
+                  ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              {v.stage}
+            </span>
+            <p className="mt-3 font-semibold text-foreground">{v.title}</p>
+            <p className="mt-2 text-xs text-muted-foreground leading-relaxed">{v.body}</p>
+            <Link href={v.href} className="mt-3 inline-block text-xs text-accent hover:underline">
+              {v.cta} →
+            </Link>
+          </MotionRevealItem>
+        ))}
+      </MotionRevealStagger>
+    </MotionReveal>
+  );
+}
+
 const PRINCIPLES = [
   {
     number: "01",
@@ -330,7 +408,7 @@ const PRINCIPLES = [
     number: "05",
     title: "Mobile-first",
     summary: "Installable PWA today; native iOS and Android ship at R3.",
-    points: ["Install from Safari or Chrome to home screen", "Push notifications, offline shell, brand-mark home tile", "Everything before R3 is MVP — features may evolve as customers shape it"],
+    points: ["Install from Safari or Chrome to home screen", "Push notifications, offline shell, brand-mark home tile", "Features evolve with early-customer feedback through R3"],
   },
 ];
 
@@ -568,11 +646,11 @@ const FAQS = [
   },
   {
     q: "Do you have an iOS or Android app?",
-    a: "Today, BuildingSync ships as an installable PWA (Progressive Web App). Residents and staff add it from Safari or Chrome to their home screen and get push notifications, an offline shell, and a brand-mark home tile — no app-store wait. Dedicated iOS and Android apps ship with R3. Everything before R3 is MVP and shaped by early-customer feedback.",
+    a: "Today, BuildingSync ships as an installable PWA (Progressive Web App). Residents and staff add it from Safari or Chrome to their home screen and get push notifications, an offline shell, and a brand-mark home tile — no app-store wait. Dedicated iOS and Android apps ship with R3, shaped by early-customer feedback.",
   },
   {
-    q: "What does \"MVP\" mean here?",
-    a: "BuildingSync is in MVP through R1 and R2. The core flows (announcements, maintenance, deliveries, push notifications, audit log, settings) are live and used in real buildings, but copy, layouts, and secondary features may evolve as we learn from pilot customers. Native iOS + Android apps land at R3 alongside the production billing portal. Pricing locks at R3.",
+    q: "How mature is the product today?",
+    a: "BuildingSync is in its pilot phase through R1 and R2. The core flows (announcements, maintenance, deliveries, push notifications, audit log, settings) are live, but layouts and secondary features may evolve as we learn from pilot customers. Native iOS + Android apps land at R3 alongside the production billing portal. Pricing locks at R3.",
   },
   {
     q: "How much AI is actually in BuildingSync today?",

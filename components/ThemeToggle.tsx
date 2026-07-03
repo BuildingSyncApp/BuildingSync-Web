@@ -1,33 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLocalStorageValue } from "@/components/useLocalStorageValue";
 
-const THEMES = ["paper", "light", "dark"] as const;
+const THEMES = ["light", "paper", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 const THEME_LABEL: Record<Theme, string> = {
-  paper: "Paper",
   light: "Light",
+  paper: "Paper",
   dark: "Dark",
 };
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("paper");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const saved = (localStorage.getItem("bs-theme") as Theme | null) || "paper";
-    setTheme(saved);
-    setMounted(true);
-  }, []);
+  const [saved, setSaved] = useLocalStorageValue("bs-theme");
+  // Mirrors the pre-paint bootstrap in app/layout.tsx: no saved choice →
+  // light during the day, dark at night. A saved choice always wins.
+  const [timeDefault] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "light";
+    const h = new Date().getHours();
+    return h >= 7 && h < 19 ? "light" : "dark";
+  });
+  const theme: Theme =
+    saved && (THEMES as readonly string[]).includes(saved) ? (saved as Theme) : timeDefault;
 
   function apply(next: Theme) {
-    setTheme(next);
-    try {
-      localStorage.setItem("bs-theme", next);
-    } catch {
-      // localStorage may be blocked; theme just resets per page.
-    }
+    setSaved(next);
     const html = document.documentElement;
     html.classList.remove("dark");
     html.removeAttribute("data-theme");
@@ -36,8 +34,8 @@ export function ThemeToggle() {
     // light = no attribute (the :root default)
   }
 
-  if (!mounted) {
-    // Avoid hydration mismatch — render an inert placeholder until effect runs.
+  if (saved === undefined) {
+    // Avoid hydration mismatch — inert placeholder until the stored theme is known.
     return <div className="h-7 w-[150px] rounded-md border border-border" aria-hidden />;
   }
 

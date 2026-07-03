@@ -19,27 +19,27 @@ export const metadata: Metadata = {
 
 const CATEGORIES: Array<{ title: string; blurb: string; examples: string[] }> = [
   {
-    title: "Smart locks &amp; door access",
+    title: "Smart locks & door access",
     blurb: "Self-serve resident codes, BM provisioning, lock-state audit log.",
     examples: ["Latch", "PointCentral", "Salto KS", "Yale Access", "August", "Schlage Encode", "Brivo", "Igloohome"],
   },
   {
-    title: "Sensors &amp; safety",
+    title: "Sensors & safety",
     blurb: "Leak detection, smoke / CO, occupancy, indoor air quality.",
     examples: ["Notion", "Vivint", "SimpliSafe", "Awair", "Airthings"],
   },
   {
-    title: "HVAC &amp; thermostats",
+    title: "HVAC & thermostats",
     blurb: "Centralised temperature control, energy reporting.",
     examples: ["Nest", "Ecobee", "Honeywell Home", "Mysa"],
   },
   {
-    title: "Energy &amp; utilities",
+    title: "Energy & utilities",
     blurb: "Per-unit consumption data, submetering, bill-back support.",
     examples: ["Sense", "Emporia Vue", "Quadlogic", "GENABILITY"],
   },
   {
-    title: "Payment &amp; accounting",
+    title: "Payment & accounting",
     blurb: "Rent collection, ledger sync, expense tracking.",
     examples: ["Stripe", "QuickBooks Online", "Xero", "Plaid"],
   },
@@ -49,7 +49,7 @@ const CATEGORIES: Array<{ title: string; blurb: string; examples: string[] }> = 
     examples: ["Resend", "Twilio", "Postmark", "Google / Microsoft 365"],
   },
   {
-    title: "Identity &amp; SSO",
+    title: "Identity & SSO",
     blurb: "Enterprise + government single sign-on.",
     examples: ["Okta", "Azure AD / Entra", "Google Workspace", "Keycloak"],
   },
@@ -135,7 +135,7 @@ export default function IntegrationsPage() {
                 as="article"
                 className="bg-card border border-border rounded-lg p-5 transition-transform duration-200 hover:-translate-y-0.5 hover:border-accent/40"
               >
-                <h3 className="font-semibold text-foreground" dangerouslySetInnerHTML={{ __html: c.title }} />
+                <h3 className="font-semibold text-foreground">{c.title}</h3>
                 <p className="mt-1.5 text-xs text-muted-foreground">{c.blurb}</p>
                 <p className="mt-3 text-xs font-mono text-foreground/80 leading-relaxed">
                   {c.examples.join(" · ")}

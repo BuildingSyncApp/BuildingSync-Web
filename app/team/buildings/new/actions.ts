@@ -8,6 +8,7 @@ import { requireTeam } from "@/lib/team";
 import { prisma } from "@/lib/prisma";
 import { logAuditFireAndForget } from "@/lib/audit";
 import { can } from "@/lib/permissions";
+import { ENTITY_TYPE_VALUES } from "@/lib/entity-types";
 import { impersonationWriteGuard } from "@/lib/impersonation-server";
 import {
   detectPostalKind,
@@ -59,6 +60,7 @@ const Body = z.object({
   zipCode: z.string().trim().min(1).max(20),
   country: z.string().trim().min(1).max(40).default("Canada"),
   timezone: z.string().trim().min(1).max(60).default("America/Toronto"),
+  type: z.enum(ENTITY_TYPE_VALUES).default("residential"),
 });
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -88,6 +90,7 @@ export async function createTeamBuilding(_prev: unknown, formData: FormData): Pr
     zipCode: formData.get("zipCode"),
     country: (formData.get("country") as string) || "Canada",
     timezone: (formData.get("timezone") as string) || "America/Toronto",
+    type: (formData.get("type") as string) || "residential",
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues.map((i) => i.message).join("; ") };
@@ -116,7 +119,7 @@ export async function createTeamBuilding(_prev: unknown, formData: FormData): Pr
   const buildingId = randomUUID();
   await prisma.$transaction([
     prisma.building.create({
-      data: { id: buildingId, type: "residential", ...parsed.data },
+      data: { id: buildingId, ...parsed.data },
     }),
     prisma.user.update({
       where: { id: session.appUser.id },

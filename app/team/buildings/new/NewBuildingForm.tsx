@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { Field } from "@/components/ui";
 import { createTeamBuilding } from "./actions";
+import { ENTITY_TYPES } from "@/lib/entity-types";
 
 type Result = { ok: true } | { ok: false; error: string } | null;
 
@@ -17,6 +18,43 @@ export function NewBuildingForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      <fieldset>
+        <legend className="block text-sm font-medium text-foreground mb-2">
+          What kind of entity is this?
+        </legend>
+        <div className="grid sm:grid-cols-2 gap-2">
+          {ENTITY_TYPES.map((t, i) => (
+            <label
+              key={t.value}
+              className="flex items-start gap-3 p-3 rounded-md border border-border cursor-pointer transition-colors hover:border-accent/60 has-[:checked]:border-accent has-[:checked]:bg-accent/5"
+            >
+              <input
+                type="radio"
+                name="type"
+                value={t.value}
+                defaultChecked={i === 0}
+                className="mt-0.5 accent-accent"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium">{t.label}</span>
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${
+                      t.support === "full"
+                        ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {t.support === "full" ? "Fully supported" : "Early access"}
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground leading-relaxed">{t.blurb}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <Field name="name" label="Building name" placeholder="123 Main Tower" required maxLength={120} />
       <Field name="address" label="Address" placeholder="123 Main St" required maxLength={200} />
       <div className="grid grid-cols-3 gap-3">

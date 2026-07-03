@@ -83,7 +83,7 @@ const FAQS = [
   },
   {
     q: "Do you have SOC 2 today?",
-    a: "Not yet. We are honest about this — we're in MVP through R2 and SOC 2 Type II is on the R3 roadmap. We have shipped the prerequisites (audit log, access control, encryption-at-rest, secrets management). For customers requiring SOC 2 today, we recommend waiting until R3 or scoping a pilot that doesn't gate on it.",
+    a: "Not yet. We are honest about this — we're pre-R3 and SOC 2 Type II is on the R3 roadmap. We have shipped the prerequisites (audit log, access control, encryption-at-rest, secrets management). For customers requiring SOC 2 today, we recommend waiting until R3 or scoping a pilot that doesn't gate on it.",
   },
 ];
 

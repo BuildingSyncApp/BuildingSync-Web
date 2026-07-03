@@ -44,6 +44,8 @@ enum BuildingType {
   residential
   mixed
   industrial
+  condo
+  student
 }
 
 enum WorkOrderStatus {
@@ -114,40 +116,40 @@ enum AnnouncementAudience {
 // the column survives from the R&D legacy and may hold legacy hashes
 // for the seeded demo accounts.
 model User {
-  id              String    @id
-  email           String    @unique
-  name            String?
-  password        String?
-  role            UserRole
+  id                  String    @id
+  email               String    @unique
+  name                String?
+  password            String?
+  role                UserRole
   // accessRoles UserRole[] — DB column exists (nullable array) but Prisma
   // can't represent a nullable scalar-array, so we leave it unmodeled.
-  company         String?
-  buildingId      String?
-  unitId          String?
-  unit            String?   // Free-form unit label (R&D legacy; prefer the FK)
-  avatar          String?
-  phone           String?
-  isActive        Boolean   @default(true)
-  isOrgAdmin      Boolean   @default(false)
-  isBillingOwner  Boolean   @default(false)
-  notifyEmail     Boolean   @default(true)
-  notifySms       Boolean   @default(false)
-  notifyInApp     Boolean   @default(true)
+  company             String?
+  buildingId          String?
+  unitId              String?
+  unit                String? // Free-form unit label (R&D legacy; prefer the FK)
+  avatar              String?
+  phone               String?
+  isActive            Boolean   @default(true)
+  isOrgAdmin          Boolean   @default(false)
+  isBillingOwner      Boolean   @default(false)
+  notifyEmail         Boolean   @default(true)
+  notifySms           Boolean   @default(false)
+  notifyInApp         Boolean   @default(true)
   // Jurisdiction the user signed up under (ISO 3166-2 subdivision
   // code, e.g. "CA-ON"). Drives /legal page defaults, currency/date
   // formatting, applicable notice templates. Captured at signup;
   // editable in /dashboard/account.
-  region          String?
+  region              String?
   // Address bits captured at signup. For residents/tenants these
   // typically match their building. For Building Managers they're
   // the management company's registered address. Used for postal-
   // code-to-region validation + building address cross-check.
-  postalCode      String?
-  city            String?
+  postalCode          String?
+  city                String?
   // Approximate lat/lng from the signup location picker (reverse-
   // geocoded). Used for "verify on map" UX, not for routing.
-  latitude        Float?
-  longitude       Float?
+  latitude            Float?
+  longitude           Float?
   // BM-only verification fields. Surfaced in /platform/verifications
   // so the platform admin can confirm against the Ontario Business
   // Registry (OBR) and CMRAO licensee database before flipping
@@ -157,43 +159,45 @@ model User {
   //   (e.g. "123456789RC0001"). Verifiable at corporations.ic.gc.ca.
   // - licenseNumber: CMRAO licence for Ontario condo managers
   //   (mandatory under the CMSA, 2015). Verifiable at cmrao.ca.
-  managerType     String?
-  businessNumber  String?
-  licenseNumber   String?
+  managerType         String?
+  businessNumber      String?
+  licenseNumber       String?
   // Recurring verification cache. The authoritative history lives in
   // ManagerVerification[]; these are denormalised for fast banner +
   // requireTeam checks (avoids a join on every page load).
   // - lastVerifiedAt — most recent successful admin review
   // - nextVerificationDue — earliest of: lastVerifiedAt + 365 days,
   //   licenseExpiresAt - 60 days, insuranceExpiresAt - 60 days
-  lastVerifiedAt        DateTime?
-  nextVerificationDue   DateTime?
+  lastVerifiedAt      DateTime?
+  nextVerificationDue DateTime?
   // Set when admin verifies a building_manager signup. Other roles are
   // auto-verified — gate only applies to BM. Null = pending review.
-  verifiedAt      DateTime?
-  lastLoginAt     DateTime?
-  archivedAt      DateTime?
-  archiveReason   String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  verifiedAt          DateTime?
+  lastLoginAt         DateTime?
+  archivedAt          DateTime?
+  archiveReason       String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  building          Building?        @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  unitRel           Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  building          Building?             @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  unitRel           Unit?                 @relation(fields: [unitId], references: [id], onDelete: SetNull)
   leases            Lease[]
-  workOrdersOpened  WorkOrder[]      @relation("WorkOrderOpener")
-  workOrdersAssign  WorkOrder[]      @relation("WorkOrderAssignee")
-  workOrderNotes    WorkOrderNote[]  @relation("WorkOrderNoteAuthor")
-  announcementsBy   Announcement[]   @relation("AnnouncementAuthor")
-  documentsBy       Document[]       @relation("DocumentUploader")
-  incidentsReported Incident[]       @relation("IncidentReporter")
-  auditLogs         AuditLog[]       @relation("AuditActor")
+  workOrdersOpened  WorkOrder[]           @relation("WorkOrderOpener")
+  workOrdersAssign  WorkOrder[]           @relation("WorkOrderAssignee")
+  workOrderNotes    WorkOrderNote[]       @relation("WorkOrderNoteAuthor")
+  announcementsBy   Announcement[]        @relation("AnnouncementAuthor")
+  documentsBy       Document[]            @relation("DocumentUploader")
+  incidentsReported Incident[]            @relation("IncidentReporter")
+  incidentsAssigned Incident[]            @relation("IncidentAssignee")
+  incidentsResolved Incident[]            @relation("IncidentResolver")
+  auditLogs         AuditLog[]            @relation("AuditActor")
   verifications     ManagerVerification[] @relation("ManagerVerificationTarget")
   verificationsRun  ManagerVerification[] @relation("ManagerVerificationReviewer")
   amenityBookings   AmenityBooking[]
-  eventsCreated     Event[]          @relation("EventCreator")
-  posts             Post[]           @relation("PostAuthor")
-  deliveriesIn      Delivery[]       @relation("DeliveryRecipient")
-  deliveriesLogged  Delivery[]       @relation("DeliveryLogger")
+  eventsCreated     Event[]               @relation("EventCreator")
+  posts             Post[]                @relation("PostAuthor")
+  deliveriesIn      Delivery[]            @relation("DeliveryRecipient")
+  deliveriesLogged  Delivery[]            @relation("DeliveryLogger")
   pushSubscriptions PushSubscription[]
 
   @@index([buildingId])
@@ -204,29 +208,29 @@ model User {
 }
 
 model Building {
-  id             String        @id
-  name           String
-  address        String
-  city           String
-  state          String
-  zipCode        String
-  country        String
-  latitude       Float?
-  longitude      Float?
-  type           BuildingType
-  totalUnits     Int?
-  totalArea      Float?
-  yearBuilt      Int?
-  description    String?
-  imageUrl       String?
+  id                  String       @id
+  name                String
+  address             String
+  city                String
+  state               String
+  zipCode             String
+  country             String
+  latitude            Float?
+  longitude           Float?
+  type                BuildingType
+  totalUnits          Int?
+  totalArea           Float?
+  yearBuilt           Int?
+  description         String?
+  imageUrl            String?
   // amenities String[] — DB column exists (nullable array); unmodeled.
-  timezone       String
-  isActive       Boolean       @default(true)
-  enabledModules Json?
-  inviteCode     String?       @unique
+  timezone            String
+  isActive            Boolean      @default(true)
+  enabledModules      Json?
+  inviteCode          String?      @unique
   inviteCodeUpdatedAt DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
   users         User[]
   units         Unit[]
@@ -245,7 +249,7 @@ model Building {
 }
 
 model Unit {
-  id              String   @id
+  id              String    @id
   buildingId      String
   unitNumber      String
   floor           Int?
@@ -256,15 +260,16 @@ model Unit {
   bathrooms       Float?
   // amenities String[] — DB column exists (nullable array); unmodeled.
   currentTenant   String?
-  occupancyStatus String   @default("vacant")
+  occupancyStatus String    @default("vacant")
   rentAmount      Float?
   leaseEndDate    DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  users    User[]
-  leases   Lease[]
+  building  Building   @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  users     User[]
+  leases    Lease[]
+  incidents Incident[]
 
   @@unique([buildingId, unitNumber])
 }
@@ -296,26 +301,26 @@ model Lease {
 }
 
 model WorkOrder {
-  id           String            @id
-  buildingId   String
-  unit         String            // Free-form unit label (R&D legacy; not an FK)
-  issue        String            // Title / short description (legacy column name)
-  description  String?           // Long-form details (added by Website-Beta)
-  priority     WorkOrderPriority
-  status       WorkOrderStatus   @default(open)
-  openedById   String?           // Resident who submitted (added by Website-Beta)
-  assigneeId   String?           // Staff member working on it
-  vendorId     String?           // External vendor reference (R&D feature; not modeled here)
-  slaPolicy    SlaPolicy
-  slaDeadline  DateTime
-  submittedAt  DateTime
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id          String            @id
+  buildingId  String
+  unit        String // Free-form unit label (R&D legacy; not an FK)
+  issue       String // Title / short description (legacy column name)
+  description String? // Long-form details (added by Website-Beta)
+  priority    WorkOrderPriority
+  status      WorkOrderStatus   @default(open)
+  openedById  String? // Resident who submitted (added by Website-Beta)
+  assigneeId  String? // Staff member working on it
+  vendorId    String? // External vendor reference (R&D feature; not modeled here)
+  slaPolicy   SlaPolicy
+  slaDeadline DateTime
+  submittedAt DateTime
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 
-  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  openedBy   User?    @relation("WorkOrderOpener",   fields: [openedById], references: [id], onDelete: SetNull)
-  assignee   User?    @relation("WorkOrderAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  notes      WorkOrderNote[]
+  building Building        @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  openedBy User?           @relation("WorkOrderOpener", fields: [openedById], references: [id], onDelete: SetNull)
+  assignee User?           @relation("WorkOrderAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  notes    WorkOrderNote[]
 
   @@index([buildingId, status])
   @@index([assigneeId])
@@ -382,19 +387,19 @@ model Announcement {
 // table is metadata. Soft-deleted via deletedAt so RTA / LTB evidence
 // trails are preserved even after a BM removes a document from view.
 model Document {
-  id            String    @id @default(cuid())
-  buildingId    String
-  title         String
-  description   String?
-  storagePath   String    // e.g. "documents/{buildingId}/{id}/{filename}"
-  mimeType      String
-  sizeBytes     Int
-  category      String    @default("other") // bylaws | fire_safety | lease | vendor | insurance | maintenance | other
-  visibility    String    @default("staff_only") // public | staff_only
-  uploadedById  String
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  deletedAt     DateTime?
+  id           String    @id @default(cuid())
+  buildingId   String
+  title        String
+  description  String?
+  storagePath  String // e.g. "documents/{buildingId}/{id}/{filename}"
+  mimeType     String
+  sizeBytes    Int
+  category     String    @default("other") // bylaws | fire_safety | lease | vendor | insurance | maintenance | other
+  visibility   String    @default("staff_only") // public | staff_only
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
   building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   uploadedBy User     @relation("DocumentUploader", fields: [uploadedById], references: [id])
@@ -408,25 +413,47 @@ model Document {
 // concierge/BM/FM, viewed and resolved by BM/FM. Different lifecycle
 // from WorkOrder — incidents track an *event*, not a maintenance task.
 model Incident {
-  id             String           @id @default(cuid())
+  id             String               @id @default(cuid())
   buildingId     String
   reportedById   String
   type           IncidentType
-  severity       IncidentSeverity @default(medium)
-  status         IncidentStatus   @default(open)
+  severity       IncidentSeverity     @default(medium)
+  status         IncidentStatus       @default(open)
   title          String
   description    String?
+  // Structured location: kind + optional unit link + free-text detail
+  // ("P2 near elevator"). Person-related incidents note who was involved.
+  locationKind   IncidentLocationKind @default(other)
+  unitId         String?
   location       String?
+  personInvolved String?
+  // Handling trail — who owns it, who closed it, and how.
+  assigneeId     String?
+  resolvedById   String?
+  resolutionNote String?
   resolvedAt     DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
-  building   Building @relation(fields: [buildingId],   references: [id], onDelete: Cascade)
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   reportedBy User     @relation("IncidentReporter", fields: [reportedById], references: [id])
+  assignee   User?    @relation("IncidentAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  resolvedBy User?    @relation("IncidentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  unit       Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
 
   @@index([buildingId, status])
   @@index([buildingId, createdAt(sort: Desc)])
   @@index([reportedById])
+  @@index([assigneeId])
+}
+
+enum IncidentLocationKind {
+  unit
+  floor
+  parking
+  common_area
+  exterior
+  other
 }
 
 // Append-only audit trail. Matches the live DB shape (userId/resource/
@@ -447,7 +474,7 @@ model AuditLog {
   errorMessage String?
   createdAt    DateTime @default(now())
 
-  actor    User?     @relation("AuditActor",   fields: [userId],     references: [id], onDelete: SetNull)
+  actor    User?     @relation("AuditActor", fields: [userId], references: [id], onDelete: SetNull)
   building Building? @relation(fields: [buildingId], references: [id], onDelete: SetNull)
 
   @@index([resource, resourceId])
@@ -596,42 +623,42 @@ model Delivery {
 //     financial controls (trust accounts, fidelity bonds, E&O
 //     insurance). Captured here per-verification.
 model ManagerVerification {
-  id                  String   @id @default(cuid())
-  userId              String
-  reviewedById        String?
-  reviewedAt          DateTime @default(now())
+  id           String    @id @default(cuid())
+  userId       String
+  reviewedById String?
+  reviewedAt   DateTime  @default(now())
   // When the next re-verification is required. NULL = indefinite
   // (rare; reserved for grandfathered accounts).
-  validUntil          DateTime?
+  validUntil   DateTime?
   // approved | rejected | expired | pending_renewal
-  status              String   @default("approved")
-  notes               String?
+  status       String    @default("approved")
+  notes        String?
   // Optional link to evidence stored in object storage (e.g. signed
   // articles of incorporation, CMRAO certificate scan).
-  evidenceUrl         String?
+  evidenceUrl  String?
 
   // Company snapshot at time of verification
-  companyName         String
-  managerType         String
-  businessNumber      String?
-  licenseNumber       String?  // CMRAO
-  licenseExpiresAt    DateTime?
+  companyName      String
+  managerType      String
+  businessNumber   String?
+  licenseNumber    String? // CMRAO
+  licenseExpiresAt DateTime?
 
   // Financial-management facts — Ontario RTA + CMSA compliance.
   // Trust account = bank where rent / condo fees are held separate
   // from operating funds (statutory requirement). Insurance + bond
   // are CMRAO requirements for condo managers.
-  trustAccountBank    String?
-  insuranceCarrier    String?
-  insurancePolicyNum  String?
-  insuranceExpiresAt  DateTime?
-  managesReserveFund  Boolean  @default(false)
-  fidelityBondAmount  Float?
+  trustAccountBank   String?
+  insuranceCarrier   String?
+  insurancePolicyNum String?
+  insuranceExpiresAt DateTime?
+  managesReserveFund Boolean   @default(false)
+  fidelityBondAmount Float?
 
-  createdAt           DateTime @default(now())
+  createdAt DateTime @default(now())
 
-  user        User  @relation("ManagerVerificationTarget",   fields: [userId],       references: [id], onDelete: Cascade)
-  reviewedBy  User? @relation("ManagerVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  user       User  @relation("ManagerVerificationTarget", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ManagerVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([userId, reviewedAt])
   @@index([validUntil])
@@ -645,58 +672,58 @@ model ManagerVerification {
 // /api/onprem/license/verify on a 24h cadence; this row is the
 // source of truth for what it gets back.
 model OnpremLicense {
-  id                  String    @id @default(uuid())
+  id                   String    @id @default(uuid())
   // The opaque license string customers paste into their appliance's
   // .env. Format: bsk_live_<base32>. Index for fast lookup.
-  licenseKey          String    @unique
-  customerOrg         String
-  contactEmail        String
+  licenseKey           String    @unique
+  customerOrg          String
+  contactEmail         String
   // Free-text — for admins to remember why this license exists.
-  notes               String?
+  notes                String?
   // Hard cap on what features the appliance is allowed to run.
   // String[] for forward-compat with future features.
-  features            String[]  @default([])
-  maxBuildings        Int       @default(10)
-  maxUnits            Int       @default(1000)
+  features             String[]  @default([])
+  maxBuildings         Int       @default(10)
+  maxUnits             Int       @default(1000)
   // Set on issuance. After this date, verify returns valid=false.
-  expiresAt           DateTime
+  expiresAt            DateTime
   // Set when admin revokes mid-term (refund, contract terminated).
   // verify returns valid=false with reason="revoked".
-  revokedAt           DateTime?
-  revokedReason       String?
+  revokedAt            DateTime?
+  revokedReason        String?
   // Per-appliance identity, set on first successful verify call.
   // Subsequent calls with a different fingerprint return
   // fingerprint_mismatch (defends against license-key sharing).
-  applianceId         String?
+  applianceId          String?
   applianceFingerprint String?
   // Observability — what the appliance reported on last check-in.
-  lastCheckedAt       DateTime?
-  lastReportedVersion String?
-  lastReportedIp      String?
+  lastCheckedAt        DateTime?
+  lastReportedVersion  String?
+  lastReportedIp       String?
   // Audit
-  issuedById          String?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  issuedById           String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   @@index([customerOrg])
   @@index([expiresAt])
 }
 
 model License {
-  id              String   @id
-  buildingId      String?  @unique
-  product         String   @default("BuildingSync SaaS")
-  mode            String   @default("saas") // saas | on_prem
-  plan            String   @default("essential")
+  id              String    @id
+  buildingId      String?   @unique
+  product         String    @default("BuildingSync SaaS")
+  mode            String    @default("saas") // saas | on_prem
+  plan            String    @default("essential")
   customer        String?
   seatLimit       Int?
   expiresAt       DateTime?
-  capabilities    String[] @default([])
-  aiEnabled       Boolean  @default(false)
+  capabilities    String[]  @default([])
+  aiEnabled       Boolean   @default(false)
   signedPayload   String?
   lastHeartbeatAt DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   building Building? @relation(fields: [buildingId], references: [id], onDelete: Cascade)
 
@@ -707,14 +734,14 @@ model License {
 // URL; p256dh + auth are the keys we encrypt payloads with. One row
 // per browser/device combination — users on iPhone + laptop get two.
 model PushSubscription {
-  id           String    @id
-  userId       String
-  endpoint     String    @unique
-  p256dh       String
-  auth         String
-  userAgent    String?
-  createdAt    DateTime  @default(now())
-  lastUsedAt   DateTime?
+  id         String    @id
+  userId     String
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -726,20 +753,20 @@ model PushSubscription {
 // notice types doesn't require a migration. Status flow: draft →
 // served → resolved | withdrawn.
 model Notice {
-  id             String    @id
-  buildingId     String
-  leaseId        String?
-  tenantUserId   String?
-  createdById    String
-  type           String    // "N4" | "N5" | "N12" | ...
-  status         String    @default("draft") // draft | served | resolved | withdrawn
-  payload        Json
-  servedAt       DateTime?
-  servedMethod   String?   // in_person | mail | email | door
-  remediationBy  DateTime? // e.g. N4 14-day pay-or-vacate deadline
-  notes          String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id            String    @id
+  buildingId    String
+  leaseId       String?
+  tenantUserId  String?
+  createdById   String
+  type          String // "N4" | "N5" | "N12" | ...
+  status        String    @default("draft") // draft | served | resolved | withdrawn
+  payload       Json
+  servedAt      DateTime?
+  servedMethod  String? // in_person | mail | email | door
+  remediationBy DateTime? // e.g. N4 14-day pay-or-vacate deadline
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
 
@@ -757,15 +784,15 @@ model ContactSubmission {
   id         String    @id
   name       String
   email      String
-  topic      String    // pilot | enterprise | support | press | other
+  topic      String // pilot | enterprise | support | press | other
   message    String
   // Light triage / provenance metadata. No tracking cookies — just what
   // the request already carries.
-  country    String?   // from CF-IPCountry / x-vercel-ip-country header
+  country    String? // from CF-IPCountry / x-vercel-ip-country header
   userAgent  String?
   // Email-delivery outcome. Set when the notification email succeeds.
   emailedAt  DateTime?
-  emailError String?   // last send error, if any (for ops follow-up)
+  emailError String? // last send error, if any (for ops follow-up)
   // Simple workflow so the team can mark leads handled.
   status     String    @default("new") // new | contacted | closed | spam
   createdAt  DateTime  @default(now())
