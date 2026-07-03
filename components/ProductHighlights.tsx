@@ -17,7 +17,7 @@ type Highlight = {
 const HIGHLIGHTS: Highlight[] = [
   {
     status: "live",
-    badge: "MVP · PWA today",
+    badge: "PWA today",
     title: "Mobile Resident App",
     note: "Submit maintenance requests, read announcements, and manage your account from anywhere — installable from your phone today, no app store wait.",
     detail: "Installable PWA — residents and staff add BuildingSync to their home screen from Safari or Chrome. Push notifications, offline shell, brand-mark home tile. Native iOS + Android apps ship at R3.",

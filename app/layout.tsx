@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Bebas_Neue } from "next/font/google";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
-import { BetaBanner } from "@/components/BetaBanner";
 import { ImpersonationBanner } from "@/components/ImpersonationBanner";
 import { ToastProvider } from "@/components/ToastProvider";
 import { MotionConfigProvider } from "@/components/MotionConfig";
@@ -53,7 +52,8 @@ export const viewport: Viewport = {
 const themeBootstrap = `
 (function() {
   try {
-    var t = localStorage.getItem('bs-theme') || 'light';
+    var t = localStorage.getItem('bs-theme');
+    if (!t) { var h = new Date().getHours(); t = (h >= 7 && h < 19) ? 'light' : 'dark'; }
     var html = document.documentElement;
     html.classList.remove('dark');
     html.removeAttribute('data-theme');
@@ -77,7 +77,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <MotionConfigProvider>
           <ImpersonationBanner />
-          <BetaBanner />
           {children}
         </MotionConfigProvider>
         <ToastProvider />

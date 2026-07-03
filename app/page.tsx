@@ -224,7 +224,7 @@ function Hero({
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Free 90-day pilot for the first 5 residential buildings. No credit card. Includes white-glove setup. After 90 days: $2.50 / unit / month or cancel — your call. Everything before R3 is MVP; native iOS + Android apps ship with R3.
+        Free 90-day pilot for the first 5 residential buildings. No credit card. Includes white-glove setup. After 90 days: $2.50 / unit / month or cancel — your call. Native iOS + Android apps ship with R3.
       </p>
     </section>
   );
@@ -408,7 +408,7 @@ const PRINCIPLES = [
     number: "05",
     title: "Mobile-first",
     summary: "Installable PWA today; native iOS and Android ship at R3.",
-    points: ["Install from Safari or Chrome to home screen", "Push notifications, offline shell, brand-mark home tile", "Everything before R3 is MVP — features may evolve as customers shape it"],
+    points: ["Install from Safari or Chrome to home screen", "Push notifications, offline shell, brand-mark home tile", "Features evolve with early-customer feedback through R3"],
   },
 ];
 
@@ -646,11 +646,11 @@ const FAQS = [
   },
   {
     q: "Do you have an iOS or Android app?",
-    a: "Today, BuildingSync ships as an installable PWA (Progressive Web App). Residents and staff add it from Safari or Chrome to their home screen and get push notifications, an offline shell, and a brand-mark home tile — no app-store wait. Dedicated iOS and Android apps ship with R3. Everything before R3 is MVP and shaped by early-customer feedback.",
+    a: "Today, BuildingSync ships as an installable PWA (Progressive Web App). Residents and staff add it from Safari or Chrome to their home screen and get push notifications, an offline shell, and a brand-mark home tile — no app-store wait. Dedicated iOS and Android apps ship with R3, shaped by early-customer feedback.",
   },
   {
-    q: "What does \"MVP\" mean here?",
-    a: "BuildingSync is in MVP through R1 and R2. The core flows (announcements, maintenance, deliveries, push notifications, audit log, settings) are live and used in real buildings, but copy, layouts, and secondary features may evolve as we learn from pilot customers. Native iOS + Android apps land at R3 alongside the production billing portal. Pricing locks at R3.",
+    q: "How mature is the product today?",
+    a: "BuildingSync is in its pilot phase through R1 and R2. The core flows (announcements, maintenance, deliveries, push notifications, audit log, settings) are live, but layouts and secondary features may evolve as we learn from pilot customers. Native iOS + Android apps land at R3 alongside the production billing portal. Pricing locks at R3.",
   },
   {
     q: "How much AI is actually in BuildingSync today?",

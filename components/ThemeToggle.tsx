@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLocalStorageValue } from "@/components/useLocalStorageValue";
 
 const THEMES = ["light", "paper", "dark"] as const;
@@ -13,8 +14,15 @@ const THEME_LABEL: Record<Theme, string> = {
 
 export function ThemeToggle() {
   const [saved, setSaved] = useLocalStorageValue("bs-theme");
+  // Mirrors the pre-paint bootstrap in app/layout.tsx: no saved choice →
+  // light during the day, dark at night. A saved choice always wins.
+  const [timeDefault] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "light";
+    const h = new Date().getHours();
+    return h >= 7 && h < 19 ? "light" : "dark";
+  });
   const theme: Theme =
-    saved && (THEMES as readonly string[]).includes(saved) ? (saved as Theme) : "light";
+    saved && (THEMES as readonly string[]).includes(saved) ? (saved as Theme) : timeDefault;
 
   function apply(next: Theme) {
     setSaved(next);
