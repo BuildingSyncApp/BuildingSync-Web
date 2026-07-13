@@ -42,7 +42,7 @@
   "devDependencies": {
     "@csstools/postcss-oklab-function": "^5.0.4",
     "@tailwindcss/postcss": "^4.2.4",
-    "@types/node": "^25.6.1",
+    "@types/node": "^26.1.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/web-push": "^3.6.4",
@@ -55,7 +55,7 @@
     "prisma": "^7.8.0",
     "tailwindcss": "^4.2.4",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "browserslist": [
     "last 2 Chrome versions",
